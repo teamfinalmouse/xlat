@@ -85,8 +85,9 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
 
   uint8_t const itf_protocol = tuh_hid_interface_protocol(dev_addr, instance);
 
-  // usb_hid_rx_timestamp is set in the OTG_HS_IRQHandler (earliest possible)
-  xlat_usb_event_callback(usb_hid_rx_timestamp, report, len, itf_protocol); // Call to XLAT module
+  // Entry time of the OTG_HS interrupt that received this report's data, latched per transfer by
+  // the host driver (see tuh_rx_timestamp_cb in stm32f7xx_it.c)
+  xlat_usb_event_callback(tuh_xfer_timestamp(), report, len, itf_protocol); // Call to XLAT module
 
   // continue to request to receive report (new IN token on interrupt endpoint)
   // Skip re-arm if device already unmounted — avoids race where a stale xfer-complete

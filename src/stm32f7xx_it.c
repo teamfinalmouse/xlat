@@ -201,10 +201,22 @@ void OTG_FS_IRQHandler(void) {
  * Despite being called USB2_OTG
  * OTG_HS is marked as RHPort1 by TinyUSB to be consistent across stm32 port
  */
+static uint32_t usb_irq_entry_timestamp;
+
+// Called by the TinyUSB host driver from within OTG_HS_IRQHandler when an IN transfer gets its
+// first data packet: hand it the entry time of the interrupt that delivered the data. The driver
+// latches it per transfer, so later USB interrupts (other endpoints, SOF scheduling) can't
+// overwrite it before the HID callback reads it with tuh_xfer_timestamp().
+uint32_t tuh_rx_timestamp_cb(uint8_t rhport)
+{
+    (void)rhport;
+    return usb_irq_entry_timestamp;
+}
+
 void OTG_HS_IRQHandler(void) {
     HAL_GPIO_WritePin(ARDUINO_D3_GPIO_Port, ARDUINO_D3_Pin, GPIO_PIN_SET);
 
-    usb_hid_rx_timestamp = xlat_counter_1mhz_get(); // not as early as was done in the STM32 USB Host library...
+    usb_irq_entry_timestamp = xlat_counter_1mhz_get();
     tusb_int_handler(1, true);
 
     HAL_GPIO_WritePin(ARDUINO_D3_GPIO_Port, ARDUINO_D3_Pin, GPIO_PIN_RESET);
